@@ -4322,7 +4322,7 @@
             "dist": {
                 "type": "path",
                 "url": "extensions/mailer-module",
-                "reference": "44aa506581c8f65059cfbc3eda4b299472c018da"
+                "reference": "af9f45e3fa7b5362e1b2b2d6f85f98c31bafe62c"
             },
             "require": {
                 "contributte/webpack": "^2.2",
@@ -4360,7 +4360,7 @@
                 "tomaj/nette-bootstrap-form": "^2.1",
                 "tracy/tracy": "^2.6",
                 "twig/intl-extra": "^3.3",
-                "twig/twig": "^3.1",
+                "twig/twig": "^3.31.1",
                 "vlucas/phpdotenv": "^5.2"
             },
             "type": "library",

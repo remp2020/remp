@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Remp\MailerModule\Forms;
 
+use Closure;
+use Exception;
 use Nette\Application\UI\Form;
 use Nette\Database\Explorer;
 use Nette\Forms\Controls\SubmitButton;
@@ -22,40 +24,19 @@ class TemplateFormFactory implements IFormFactory
 {
     use SmartObject;
 
-    private TemplatesRepository $templatesRepository;
+    public Closure $onCreate;
 
-    private LayoutsRepository $layoutsRepository;
-
-    private ListsRepository $listsRepository;
-
-    private TemplateTranslationsRepository $templateTranslationsRepository;
-
-    public $onCreate;
-
-    public $onUpdate;
-
-    private $contentGenerator;
-
-    private $database;
-
-    private $generatorInputFactory;
+    public Closure $onUpdate;
 
     public function __construct(
-        TemplatesRepository $templatesRepository,
-        LayoutsRepository $layoutsRepository,
-        ListsRepository $listsRepository,
-        ContentGenerator $contentGenerator,
-        Explorer $database,
-        GeneratorInputFactory $generatorInputFactory,
-        TemplateTranslationsRepository $templateTranslationsRepository
+        private readonly TemplatesRepository $templatesRepository,
+        private readonly LayoutsRepository $layoutsRepository,
+        private readonly ListsRepository $listsRepository,
+        private readonly ContentGenerator $contentGenerator,
+        private readonly Explorer $database,
+        private readonly GeneratorInputFactory $generatorInputFactory,
+        private readonly TemplateTranslationsRepository $templateTranslationsRepository,
     ) {
-        $this->templatesRepository = $templatesRepository;
-        $this->layoutsRepository = $layoutsRepository;
-        $this->listsRepository = $listsRepository;
-        $this->contentGenerator = $contentGenerator;
-        $this->database = $database;
-        $this->generatorInputFactory = $generatorInputFactory;
-        $this->templateTranslationsRepository = $templateTranslationsRepository;
     }
 
     public function create(?int $id = null, ?string $lang = null): Form
@@ -88,7 +69,6 @@ class TemplateFormFactory implements IFormFactory
         }
 
         $form = new Form;
-        $form->addProtection();
 
         $form->addHidden('id', $id);
         $form->addHidden('lang', $lang);
@@ -181,9 +161,6 @@ class TemplateFormFactory implements IFormFactory
         $this->database->beginTransaction();
 
         try {
-            $row = null;
-            $callback = null;
-
             $lang = $values['lang'] ?? null;
             unset($values['lang']);
 
@@ -222,14 +199,21 @@ class TemplateFormFactory implements IFormFactory
                 );
                 $callback = $this->onCreate;
             }
-
-            $this->contentGenerator->render($this->generatorInputFactory->create($row));
         } catch (TemplatesCodeNotUniqueException $e) {
             $this->database->rollback();
             $form->getComponent('code')->addError($e->getMessage());
             return;
-        } catch (\Exception $exception) {
+        } catch (Exception $exception) {
             $this->database->rollback();
+            $form->addError($exception->getMessage());
+            return;
+        }
+
+        try {
+            $this->contentGenerator->render($this->generatorInputFactory->create($row));
+        } catch (Exception $exception) {
+            $this->database->rollback();
+            $form->addError('The email cannot be rendered. The template has an error or uses a feature that is not allowed.');
             $form->addError($exception->getMessage());
             return;
         }

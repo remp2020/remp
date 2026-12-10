@@ -10,6 +10,11 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 
 - **BREAKING**: Removed `DataTableFactory::getOrderFromRequest()`. remp/remp#1545
   - If you call it, read DataTables request parameters with `DataTableRequest::fromQuery()` instead.
+- **BREAKING**: Enabled sandbox mode for Twig in emails, layouts, snippets and generator templates. Only allowed tags, filters, functions, object methods and object properties can be used, see [README](Mailer/extensions/mailer-module/README.md#emails-and-layouts). remp/remp#1526
+  - If your templates use anything else, allow it in the `setup` of the `twigEngine` service with `allowTags()`, `allowFilters()`, `allowFunctions()`, `allowTests()`, `allowMethods()` or `allowProperties()`.
+  - Emails, layouts and snippets that are already stored are not checked during the update. A template that uses anything outside the allow-list fails when it is rendered.
+  - Filters, functions and tests of extensions registered with `addExtension()` are allowed automatically. Tags of the extension and dynamic names (e.g. `price_*`) are not.
+  - Requires `twig/twig` 3.31.1 or newer.
 - Added audio origin (`origin`) to page meta `audio` attribute stating if the audio is `native` or `ai_generated`. remp/respekt#524
 - Fixed PHP warnings when DataTables JSON endpoints are opened directly. remp/remp#1545
 - Added support for the shared `nn/link` block to the EUobserver article generator, which EUobserver uses in place of `eo/link`. remp/remp#1551

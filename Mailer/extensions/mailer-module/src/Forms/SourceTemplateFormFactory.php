@@ -132,6 +132,7 @@ class SourceTemplateFormFactory implements IFormFactory
             $this->attemptToRender($values['content_html'], 'html');
             $this->attemptToRender($values['content_text'], 'text');
         } catch (Exception $e) {
+            $form->addError('The generator template cannot be rendered. It has an error or uses a feature that is not allowed.');
             $form->addError($e->getMessage());
             return;
         }

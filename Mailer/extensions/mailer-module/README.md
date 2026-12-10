@@ -216,6 +216,49 @@ originate from different sources:
 *Note: Mailer doesn't verify presence of the variable nor does it currently provide fallback value. If you use the
 custom variable and it won't be present in the `IUser` response, empty string will be injected into your email body.*
 
+Templates are rendered in the [Twig sandbox](https://twig.symfony.com/doc/3.x/sandbox.html). This applies to emails,
+layouts, snippets and generator templates. Only the following is allowed by default:
+
+* Tags: `apply`, `autoescape`, `block`, `do`, `for`, `from`, `if`, `import`, `include`, `macro`, `set`, `types`,
+  `with`.
+* Filters: `abs`, `batch`, `capitalize`, `convert_encoding`, `date`, `date_modify`, `default`, `e`, `escape`, `filter`,
+  `find`, `first`, `format`, `join`, `json_encode`, `keys`, `last`, `length`, `lower`, `map`, `merge`, `nl2br`,
+  `number_format`, `raw`, `reduce`, `replace`, `reverse`, `round`, `slice`, `sort`, `split`, `striptags`, `title`,
+  `trim`, `upper`, `url_encode` and the filters of [twig/intl-extra](https://github.com/twigphp/intl-extra). A callback
+  of `filter`, `find`, `map`, `reduce` and `sort` has to be an arrow function (e.g. `items|map(item => item.title)`),
+  not a function name.
+* Functions: `cycle`, `date`, `include`, `max`, `min`, `random`, `range` and the functions of twig/intl-extra.
+* Tests: all built-in tests except `constant`.
+* Objects: `format()`, `getTimestamp()`, `diff()` and printing of dates (e.g. `time`), properties and `format()` of the
+  date difference (e.g. `date(from).diff(date(to)).days`), getters of the `Meta` and `Audio` objects provided by
+  generators (e.g. `item.title`) and all properties of decoded JSON objects. An attribute that `Meta` or `Audio`
+  doesn't have (e.g. `item.url`) renders empty. Arrays are not restricted.
+
+A template that uses anything else fails to render, also when it reads a property that the object doesn't have. The
+error is displayed when you save an *email*; *layouts* and *snippets* are not checked when you save them. You can allow
+more in your application config:
+
+```neon
+services:
+	twigEngine:
+		setup:
+			- allowTags([extends])
+			- allowFilters([column, shuffle])
+			- allowFunctions([source])
+			- allowTests([constant])
+			- allowMethods(App\Models\Article, [getTitle, getUrl])
+			- allowProperties(App\Models\Article, [title])
+			- allowProperties(App\Models\Author, ['*'])
+```
+
+`'*'` allows every property and class constant of the class, and an attribute that the object doesn't have renders
+empty instead of failing. Methods still have to be allowed by name. Use it only for plain data objects.
+
+The sandbox doesn't limit the resources used by a template (e.g. a snippet that includes itself) and the `_context`
+variable exposes all variables passed to the template. Filters and loops (e.g. `json_encode`, `for`) read the data of
+an object without the property check, so the allowed properties don't hide the data of an object that is passed to the
+template.
+
 You can add your own Twig filters, functions or tests by registering a [Twig extension](https://twig.symfony.com/doc/3.x/advanced.html#creating-an-extension)
 in your application config:
 
@@ -225,6 +268,10 @@ services:
 		setup:
 			- addExtension(App\Twig\MyExtension())
 ```
+
+Filters, functions and tests of a registered extension are allowed automatically. Tags of the extension and dynamic
+names (e.g. `price_*`) are not; allow the tag with `allowTags()` and the concrete filter name (e.g. `price_eur`) with
+`allowFilters()`.
 
 Saving the *email* doesn't trigger any sending. It creates an instance of *email* that might be sent manually (or by 3rd
 parties) via API or as a *batch* within a Mailer's *job*.

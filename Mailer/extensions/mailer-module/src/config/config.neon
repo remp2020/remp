@@ -35,7 +35,13 @@ services:
 		setup:
 			- setShutdownInterface(@hermesShutdown)
 
-	twigEngine: Remp\MailerModule\Models\ContentGenerator\Engine\TwigEngine
+	twigEngine:
+		factory: Remp\MailerModule\Models\ContentGenerator\Engine\TwigEngine
+		setup:
+			- allowMethods(Remp\MailerModule\Models\PageMeta\Meta, [getTitle, getDescription, getImage, getAuthors, getAudio])
+			- allowProperties(Remp\MailerModule\Models\PageMeta\Meta, ['*'])
+			- allowMethods(Remp\MailerModule\Models\PageMeta\Audio, [getUrl, getSize, getDurationInSeconds, getThumbnailUrl, getOrigin])
+			- allowProperties(Remp\MailerModule\Models\PageMeta\Audio, ['*'])
 
 	templateEngine:
 		factory: Remp\MailerModule\Models\ContentGenerator\Engine\EngineFactory
