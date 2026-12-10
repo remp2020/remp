@@ -140,7 +140,13 @@ return [
         'variants.*.banner_id.required_unless' => 'You have to choose banner for every AB testing variant.',
         'variants.0.proportion' => [
             'required' => 'All variants must have proportion value.'
-        ]
+        ],
+        'url_patterns' => [
+            'required_unless' => 'Add at least one URL or switch the URL filter to "Everywhere".',
+        ],
+        'source_patterns' => [
+            'required_unless' => 'Add at least one traffic source or switch the Traffic source filter to "Everywhere".',
+        ],
     ],
 
     /*

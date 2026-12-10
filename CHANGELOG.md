@@ -14,6 +14,9 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 
 ### [Campaign]
 
+- **BREAKING**: The campaign form and the API reject a campaign whose URL filter or Traffic source filter is not "Everywhere" and has no values. remp/remp#1546
+  - If you create or update campaigns through the API, send at least one item in `url_patterns` / `source_patterns`, or set `url_filter` / `source_filter` to `everywhere`. A request without `url_filter` / `source_filter` is validated as a filter other than `everywhere`.
+  - Existing campaigns are not changed. A campaign stored with such a filter and no values fails validation on its next save.
 - Fixed a security issue in validation of `showtime.php` parameters. remp/remp#1554
 - Fixed a security issue in rendering of banners by `showtime.php`. remp/remp#1555
 - Fixed a security issue in requests to the REMP Segments API. remp/remp#1556

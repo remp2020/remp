@@ -3,6 +3,7 @@
 namespace Remp\CampaignModule\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Remp\CampaignModule\Campaign;
 use Remp\CampaignModule\Rules\ValidIpRange;
 use Remp\CampaignModule\Rules\VariantsProportionSum;
 
@@ -44,7 +45,9 @@ class CampaignRequest extends FormRequest
             'pageview_attributes.*.name' => 'required|string',
             'pageview_attributes.*.operator' => 'required|string',
             'pageview_attributes.*.value' => 'required|string',
+            'url_patterns' => 'required_unless:url_filter,' . Campaign::URL_FILTER_EVERYWHERE,
             'url_patterns.*' => 'string',
+            'source_patterns' => 'required_unless:source_filter,' . Campaign::SOURCE_FILTER_ALL,
             'source_patterns.*' => 'string',
             'devices.0' => 'required',
             'variants.*.proportion' => 'integer|required|min:0|max:100',
