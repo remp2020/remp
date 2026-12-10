@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
   - If you call it, read DataTables request parameters with `DataTableRequest::fromQuery()` instead.
 - Added audio origin (`origin`) to page meta `audio` attribute stating if the audio is `native` or `ai_generated`. remp/respekt#524
 - Fixed PHP warnings when DataTables JSON endpoints are opened directly. remp/remp#1545
+- Added support for the shared `nn/link` block to the EUobserver article generator, which EUobserver uses in place of `eo/link`. remp/remp#1551
 
 ### [Sso]
 

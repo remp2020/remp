@@ -4,12 +4,14 @@ declare(strict_types=1);
 namespace Tests\Unit\Generator;
 
 use Nette\Database\Table\Selection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Remp\Mailer\Models\Generators\EmbedParser;
 use Remp\Mailer\Models\Generators\Euobserver\ArticleGenerator;
 use Remp\Mailer\Models\Generators\EuobserverArticleLocker;
 use Remp\MailerModule\Models\ContentGenerator\Engine\EngineFactory;
 use Remp\MailerModule\Models\PageMeta\Content\ContentInterface;
+use Remp\MailerModule\Models\PageMeta\Meta;
 use Remp\MailerModule\Repositories\ActiveRow;
 use Remp\MailerModule\Repositories\SourceTemplatesRepository;
 
@@ -24,8 +26,12 @@ class EuobserverArticleGeneratorTest extends TestCase
         <!-- wp:paragraph --><p>AFTER-LOCK</p><!-- /wp:paragraph -->
         HTML;
 
-    private function process(bool $lockingEnabled, string $articleHtml, ?EmbedParser $embedParser = null): array
-    {
+    private function process(
+        bool $lockingEnabled,
+        string $articleHtml,
+        ?EmbedParser $embedParser = null,
+        ?ContentInterface $content = null,
+    ): array {
         $sourceTemplateRepository = $this->createConfiguredStub(SourceTemplatesRepository::class, [
             'find' => new ActiveRow([
                 'content_html' => '{{ html|raw }}',
@@ -35,7 +41,7 @@ class EuobserverArticleGeneratorTest extends TestCase
 
         $generator = new ArticleGenerator(
             $sourceTemplateRepository,
-            $this->createStub(ContentInterface::class),
+            $content ?? $this->createStub(ContentInterface::class),
             $embedParser ?? $this->createStub(EmbedParser::class),
             $GLOBALS['container']->getByType(EngineFactory::class),
             new EuobserverArticleLocker(),
@@ -86,6 +92,36 @@ class EuobserverArticleGeneratorTest extends TestCase
         self::assertStringContainsString('AFTER-LOCK', $output['htmlContent']);
         self::assertArrayNotHasKey('lockedHtmlContent', $output);
         self::assertArrayNotHasKey('lockedTextContent', $output);
+    }
+
+    public static function linkBlockProvider(): array
+    {
+        return [
+            'EoLink_ShouldRenderArticleCard' => ['<!-- wp:eo/link {"id":210923} /-->'],
+            'NnLink_ShouldRenderArticleCard' => ['<!-- wp:nn/link {"postId":210923} /-->'],
+        ];
+    }
+
+    #[DataProvider('linkBlockProvider')]
+    public function testLinkBlockBecomesArticleCard(string $linkBlock): void
+    {
+        $content = $this->createMock(ContentInterface::class);
+        $content->expects($this->once())
+            ->method('fetchUrlMeta')
+            ->with('https://euobserver.com/210923/')
+            ->willReturn(new Meta('LINKED-TITLE', null, 'https://example.com/linked.jpg'));
+
+        $output = $this->process(false, <<<HTML
+            <!-- wp:paragraph --><p>BEFORE-LINK</p><!-- /wp:paragraph -->
+            {$linkBlock}
+            <!-- wp:paragraph --><p>AFTER-LINK</p><!-- /wp:paragraph -->
+            HTML, null, $content);
+
+        self::assertStringContainsString('LINKED-TITLE', $output['htmlContent']);
+        self::assertStringContainsString('href="https://euobserver.com/210923/"', $output['htmlContent']);
+        self::assertStringContainsString('src="https://example.com/linked.jpg"', $output['htmlContent']);
+        self::assertStringNotContainsString('wp:', $output['htmlContent']);
+        self::assertSame([], $output['errors']);
     }
 
     public function testEmbedWithPosterIsReplacedByPoster(): void

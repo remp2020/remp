@@ -64,13 +64,11 @@ class ArticleGenerator implements IGenerator
     public function process(array $values): array
     {
         $sourceTemplate = $this->mailSourceTemplateRepository->find($values['source_template_id']);
-        $errors = [];
-        $articleLinkPlaceholders = [];
 
-        // Replace eo/link blocks with unique placeholders, fetching metadata now.
+        // Replace link blocks with unique placeholders, fetching metadata now.
         // This must happen before comment stripping so we can read the block attributes,
         // and before rules run so the rendered card HTML is not re-processed.
-        $rawPost = $this->processArticleLinks($values['article_html'], $articleLinkPlaceholders, $errors);
+        [$rawPost, $articleLinkPlaceholders, $errors] = $this->processArticleLinks($values['article_html']);
 
         $post = $this->transformPost($rawPost, $articleLinkPlaceholders);
 
@@ -239,40 +237,60 @@ class ArticleGenerator implements IGenerator
     // -------------------------------------------------------------------------
 
     /**
-     * processArticleLinks extracts the article ID from WP block comment and fetches the metadata.
+     * processArticleLinks replaces article link blocks with unique placeholders and renders the article card
+     * for each of them.
      *
-     * Example: <!-- wp:eo/link {"id":210923} /-->
+     * @return array{string, array<string, string>, array<string, string>} post with placeholders,
+     *     article card HTML by placeholder, errors by article ID
      */
-    private function processArticleLinks(string $post, array &$placeholders, array &$errors): string
+    private function processArticleLinks(string $post): array
     {
-        $counter = 0;
-        return WordpressBlocks::replace(
-            $post,
-            'eo/link',
-            function (array $attributes) use (&$errors, &$counter, &$placeholders): string {
-                $id = $attributes['id'] ?? null;
-                if (!$id) {
-                    return '';
-                }
+        $placeholders = [];
+        $errors = [];
 
-                try {
-                    $url = self::ARTICLE_BASE_URL . $id . '/';
-                    $meta = $this->content->fetchUrlMeta($url);
-                    if (!$meta) {
-                        $errors[(string) $id] = "Could not fetch metadata for linked article {$id}";
-                        return '';
-                    }
-                    $cardHtml = ($this->getArticleLinkTemplateFunction())($meta->getTitle(), $url, $meta->getImage());
-                    $key = "<!--EO_ARTICLE_LINK_{$counter}-->";
-                    $placeholders[$key] = $cardHtml;
-                    $counter++;
-                    return $key;
-                } catch (InvalidUrlException $e) {
-                    $errors[(string) $id] = 'Could not fetch linked article: ' . $e->getMessage();
-                    return '';
-                }
+        $createPlaceholder = function (int|string|null $id) use (&$placeholders, &$errors): string {
+            if (!$id) {
+                return '';
             }
+
+            $url = self::ARTICLE_BASE_URL . $id . '/';
+            try {
+                $meta = $this->content->fetchUrlMeta($url);
+            } catch (InvalidUrlException $e) {
+                $errors[(string) $id] = 'Could not fetch linked article: ' . $e->getMessage();
+                return '';
+            }
+
+            if (!$meta) {
+                $errors[(string) $id] = "Could not fetch metadata for linked article {$id}";
+                return '';
+            }
+
+            $key = '<!--EO_ARTICLE_LINK_' . count($placeholders) . '-->';
+            $cardHtml = ($this->getArticleLinkTemplateFunction())($meta->getTitle(), $url, $meta->getImage());
+            $placeholders[$key] = $cardHtml;
+            return $key;
+        };
+
+        // Shared block: <!-- wp:nn/link {"postId":210923} /-->
+        $post = WordpressBlocks::replace(
+            html: $post,
+            name: 'nn/link',
+            callback: function (array $attributes) use ($createPlaceholder): string {
+                return $createPlaceholder(id: $attributes['postId'] ?? null);
+            },
         );
+
+        // Deprecated EUobserver-specific block, to be removed with the block itself: <!-- wp:eo/link {"id":210923} /-->
+        $post = WordpressBlocks::replace(
+            html: $post,
+            name: 'eo/link',
+            callback: function (array $attributes) use ($createPlaceholder): string {
+                return $createPlaceholder(id: $attributes['id'] ?? null);
+            },
+        );
+
+        return [$post, $placeholders, $errors];
     }
 
     private function convertBlockEmbeds(string $post): string
