@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 - Added audio origin (`origin`) to page meta `audio` attribute stating if the audio is `native` or `ai_generated`. remp/respekt#524
 - Fixed PHP warnings when DataTables JSON endpoints are opened directly. remp/remp#1545
 - Added support for the shared `nn/link` block to the EUobserver article generator, which EUobserver uses in place of `eo/link`. remp/remp#1551
+- Fixed `unsubscribe` and `settings` email parameters when `UNSUBSCRIBE_URL` or `SETTINGS_URL` contains a query string (e.g. `?successUrl=...`). remp/respekt#530
 
 ### [Sso]
 

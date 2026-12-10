@@ -6,6 +6,7 @@ namespace Remp\MailerModule\Models\ServiceParams;
 use Nette\Application\LinkGenerator;
 use Nette\Caching\Cache;
 use Nette\Caching\Storage;
+use Nette\Http\Url;
 use Nette\Utils\Json;
 use Remp\MailerModule\Repositories\BatchesRepository;
 
@@ -37,6 +38,7 @@ class DefaultServiceParamsProvider implements ServiceParamsProviderInterface
 
         $params = [];
 
+        $autologinToken = null;
         if ($autoLogin) {
             $autologinToken = str_replace("?token=", "", $autoLogin);
             $mailerUnsubscribeParams = [
@@ -54,14 +56,21 @@ class DefaultServiceParamsProvider implements ServiceParamsProviderInterface
                 $params['unsubscribe'] = $params['mailer_unsubscribe'];
             }
         } elseif (isset($_ENV['UNSUBSCRIBE_URL'])) {
-            $unsubscribe = str_replace('%type%', $template->mail_type->code, $_ENV['UNSUBSCRIBE_URL']) . $autoLogin;
-            if ($variantCode) {
-                $unsubscribe .= '&variantCode=' . $variantCode;
+            $unsubscribe = new Url(str_replace('%type%', $template->mail_type->code, $_ENV['UNSUBSCRIBE_URL']));
+            if ($autologinToken) {
+                $unsubscribe->setQueryParameter('token', $autologinToken);
             }
-            $params['unsubscribe'] = $unsubscribe;
+            if ($variantCode) {
+                $unsubscribe->setQueryParameter('variantCode', $variantCode);
+            }
+            $params['unsubscribe'] = $unsubscribe->getAbsoluteUrl();
         }
         if (isset($_ENV['SETTINGS_URL'])) {
-            $params['settings'] = $_ENV['SETTINGS_URL'] . $autoLogin;
+            $settings = new Url($_ENV['SETTINGS_URL']);
+            if ($autologinToken) {
+                $settings->setQueryParameter('token', $autologinToken);
+            }
+            $params['settings'] = $settings->getAbsoluteUrl();
         }
 
         $params['newsletter_id'] = $template->mail_type->id;
