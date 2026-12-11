@@ -165,7 +165,7 @@
                         <div class="card-header">
                             <h2><i class="zmdi zmdi-compass"></i> A/B test evaluation</h2>
                         </div>
-                        {control batchExperimentEvaluation $batch->id}
+                        {control batchExperimentEvaluation, $batch->id}
                     </div>
                 </div>
                 <div n:foreach="$batch->related('mail_job_batch_templates') as $email" class="card z-depth-1">
