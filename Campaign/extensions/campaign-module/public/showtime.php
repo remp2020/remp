@@ -274,12 +274,12 @@ var run = function() {
     }
 
     var banner = {};
-    var alignments = JSON.parse('{$alignmentsJson}');
-    var dimensions = JSON.parse('{$dimensionsJson}');
-    var positions = JSON.parse('{$positionsJson}');
-    var colorSchemes = JSON.parse('{$colorSchemesJson}');
+    var alignments = {$alignmentsJson};
+    var dimensions = {$dimensionsJson};
+    var positions = {$positionsJson};
+    var colorSchemes = {$colorSchemesJson};
     var snippets = {$snippetsJson};
-    var userData = JSON.parse('{$userDataJson}');
+    var userData = {$userDataJson};
 
     if (!isControlGroup) {
         var campaignUserData = null;

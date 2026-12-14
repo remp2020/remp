@@ -19,12 +19,12 @@
 @push('scripts')
 
 <script type="text/javascript">
-    var alignments = JSON.parse('{!! json_encode($alignments) !!}');
-    var dimensions = JSON.parse('{!! json_encode($dimensions) !!}');
-    var positions = JSON.parse('{!! json_encode($positions) !!}');
+    var alignments = {!! json_encode($alignments) !!};
+    var dimensions = {!! json_encode($dimensions) !!};
+    var positions = {!! json_encode($positions) !!};
     var snippets = {!! json_encode($snippets) !!};
     var banner = remplib.banner.fromModel({!! $banner->toJson() !!});
-    var colorSchemes = JSON.parse('{!! json_encode($colorSchemes) !!}');
+    var colorSchemes = {!! json_encode($colorSchemes) !!};
 
     banner.show = true;
     banner.forcedPosition = 'absolute';

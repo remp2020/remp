@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 ### [Campaign]
 
 - Fixed a security issue in validation of `showtime.php` parameters. remp/remp#1554
+- Fixed a security issue in rendering of banners by `showtime.php`. remp/remp#1555
 
 ### [Mailer]
 

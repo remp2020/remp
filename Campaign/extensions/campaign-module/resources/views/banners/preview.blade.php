@@ -28,10 +28,10 @@ var run = function() {
     }
 
     var banner = {};
-    var alignments = JSON.parse('{!! json_encode($alignments) !!}');
-    var dimensions = JSON.parse('{!! json_encode($dimensions) !!}');
-    var positions = JSON.parse('{!! json_encode($positions) !!}');
-    var colorSchemes = JSON.parse('{!! json_encode($colorSchemes) !!}');
+    var alignments = {!! json_encode($alignments) !!};
+    var dimensions = {!! json_encode($dimensions) !!};
+    var positions = {!! json_encode($positions) !!};
+    var colorSchemes = {!! json_encode($colorSchemes) !!};
 
     if (!isControlGroup) {
         var banner = remplib.banner.fromModel(bannerJsonData);
