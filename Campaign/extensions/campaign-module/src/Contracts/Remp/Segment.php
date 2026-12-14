@@ -7,6 +7,7 @@ use Remp\CampaignModule\Contracts\SegmentContract;
 use Remp\CampaignModule\Contracts\SegmentException;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\HandlerStack;
 use Illuminate\Support\Collection;
 
 class Segment implements SegmentContract
@@ -26,6 +27,7 @@ class Segment implements SegmentContract
     public function __construct(
         private readonly string $baseUrl,
         private readonly int $timeout,
+        private readonly ?HandlerStack $handler = null,
     ) {
     }
 
@@ -38,6 +40,7 @@ class Segment implements SegmentContract
             'base_uri' => $this->baseUrl,
             'timeout' => $this->timeout,
             'connect_timeout' => 1,
+            'handler' => $this->handler,
         ]);
     }
 
@@ -110,7 +113,11 @@ class Segment implements SegmentContract
             if ($cso) {
                 $params['fields'] = json_encode($cso);
             }
-            $response = $this->client()->get(sprintf($endpoint, $campaignSegment->code, $checkedId), [
+            $response = $this->client()->get(sprintf(
+                $endpoint,
+                self::encode($campaignSegment->code),
+                self::encode($checkedId),
+            ), [
                 'query' => $params,
             ]);
         } catch (ConnectException $e) {
@@ -130,7 +137,7 @@ class Segment implements SegmentContract
     public function users(CampaignSegment $campaignSegment): Collection
     {
         try {
-            $response = $this->client()->get(sprintf(self::ENDPOINT_USERS, $campaignSegment->code), [
+            $response = $this->client()->get(sprintf(self::ENDPOINT_USERS, self::encode($campaignSegment->code)), [
                 'query' => [
                     'fields' => json_encode($campaignSegment->getOverrides())
                 ],
@@ -157,5 +164,11 @@ class Segment implements SegmentContract
     public function removeUserFromCache(CampaignSegment $campaignSegment, string $userId): bool
     {
         return false;
+    }
+
+    // encode values to prevent unwanted API path change
+    private static function encode(string $value): string
+    {
+        return str_replace('.', '%2E', rawurlencode($value));
     }
 }

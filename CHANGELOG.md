@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 
 - Fixed a security issue in validation of `showtime.php` parameters. remp/remp#1554
 - Fixed a security issue in rendering of banners by `showtime.php`. remp/remp#1555
+- Fixed a security issue in requests to the REMP Segments API. remp/remp#1556
 
 ### [Mailer]
 
