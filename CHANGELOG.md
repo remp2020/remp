@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 
 ## [Unreleased]
 
+### [Campaign]
+
+- Fixed a security issue in validation of `showtime.php` parameters. remp/remp#1554
+
 ### [Mailer]
 
 - **BREAKING**: Removed `DataTableFactory::getOrderFromRequest()`. remp/remp#1545

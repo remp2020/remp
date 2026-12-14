@@ -446,7 +446,14 @@ if ($data === null || $callback === null) {
     return;
 }
 
+// remplib generates callbacks like "rempcampaign_callback_json1"; anything else could inject arbitrary JavaScript
+if (!preg_match('/^[A-Za-z_$][A-Za-z0-9_$]{0,127}$/D', $callback)) {
+    $showtimeResponse->jsonResponse(['errors' => ['invalid callback param']]);
+    return;
+}
+
 header('Content-Type: application/javascript');
+header('X-Content-Type-Options: nosniff');
 
 $timer->stop('bootstrap');
 
