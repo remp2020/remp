@@ -152,6 +152,7 @@ services:
 #		setup:
 #			- registerGenerator('respekt_url_parser', 'Respekt URL parser', \Remp\Mailer\Models\Generators\RespektUrlParserGenerator(\Remp\Mailer\Models\PageMeta\Content\RespektContent()))
 #			- registerGenerator('respekt_article', 'Respekt article', \Remp\Mailer\Models\Generators\RespektArticleGenerator(\Remp\Mailer\Models\PageMeta\Content\RespektContent()))
+#			- registerGenerator('respekt_notification', 'Respekt notification', \Remp\Mailer\Models\Generators\RespektNotificationGenerator(\Remp\Mailer\Models\PageMeta\Content\RespektContent()))
 #
 #	respektUrlParserTemplateFormFactory:
 #		setup:

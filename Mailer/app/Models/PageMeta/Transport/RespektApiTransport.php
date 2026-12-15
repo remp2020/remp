@@ -14,22 +14,7 @@ use Tracy\ILogger;
 
 class RespektApiTransport implements TransportInterface
 {
-    public function __construct(
-        private readonly string $respektContentUrl,
-        private readonly string $respektContentToken,
-    ) {
-    }
-
-    public function getContent(string $url): ?string
-    {
-        $uri = new Uri($url);
-        $contentPath = trim($uri->getPath(), '/');
-
-        $client = new Client();
-        try {
-            $query = <<<'GRAPHQL'
-query GetArticleForMailer($articleUrl: String) {
-  getArticle(by: { url: { url: $articleUrl } }) {
+    private const ARTICLE_FIELDS = <<<'GRAPHQL'
     title
     authors {author {name}}
     coverPhoto {image {url width height title author {name}} title}
@@ -45,28 +30,43 @@ query GetArticleForMailer($articleUrl: String) {
         references {id type target {type externalTarget internalTarget {url article {title}}} image { title image { url title author {name} } }}
       }
     }
+GRAPHQL;
+
+    public function __construct(
+        private readonly string $respektContentUrl,
+        private readonly string $respektContentToken,
+    ) {
+    }
+
+    public function getContent(string $url): ?string
+    {
+        $uri = new Uri($url);
+        $contentPath = trim($uri->getPath(), '/');
+
+        $fields = self::ARTICLE_FIELDS;
+        $query = <<<GRAPHQL
+query GetArticleForMailer(\$articleUrl: String) {
+  getArticle(by: { url: { url: \$articleUrl } }) {
+{$fields}
   }
 }
 GRAPHQL;
 
-            $response = $client->post($this->respektContentUrl, [
-                'headers' => ['Authorization' => 'Bearer ' . $this->respektContentToken],
-                'json' => [
-                    'query' => $query,
-                    'variables' => [
-                        'articleUrl' => $contentPath
-                    ]
-                ]
-            ]);
-        } catch (ClientException $e) {
-            Debugger::log($e->getMessage() . ': ' . $e->getResponse()->getBody()->getContents(), ILogger::ERROR);
-            return null;
-        } catch (GuzzleException $e) {
-            Debugger::log($e->getMessage(), ILogger::ERROR);
-            return null;
-        }
+        return $this->query($query, ['articleUrl' => $contentPath]);
+    }
 
-        return $response->getBody()->getContents();
+    public function getContentById(string $id): ?string
+    {
+        $fields = self::ARTICLE_FIELDS;
+        $query = <<<GRAPHQL
+query GetArticleByIdForMailer(\$articleId: UUID) {
+  getArticle(by: { id: \$articleId }) {
+{$fields}
+  }
+}
+GRAPHQL;
+
+        return $this->query($query, ['articleId' => $id]);
     }
 
     public function resolveRedirects(string $url): ?string
@@ -114,5 +114,27 @@ GRAPHQL;
         $resolvedUrl = new Uri($url);
         $resolvedUrl = $resolvedUrl->withPath($path);
         return (string) $resolvedUrl;
+    }
+
+    private function query(string $query, array $variables): ?string
+    {
+        $client = new Client();
+        try {
+            $response = $client->post($this->respektContentUrl, [
+                'headers' => ['Authorization' => 'Bearer ' . $this->respektContentToken],
+                'json' => [
+                    'query' => $query,
+                    'variables' => $variables,
+                ]
+            ]);
+        } catch (ClientException $e) {
+            Debugger::log($e->getMessage() . ': ' . $e->getResponse()->getBody()->getContents(), ILogger::ERROR);
+            return null;
+        } catch (GuzzleException $e) {
+            Debugger::log($e->getMessage(), ILogger::ERROR);
+            return null;
+        }
+
+        return $response->getBody()->getContents();
     }
 }

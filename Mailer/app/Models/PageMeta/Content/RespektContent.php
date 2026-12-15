@@ -69,6 +69,38 @@ class RespektContent implements ContentInterface
             throw new InvalidUrlException("Invalid URL: {$url}", 0, $e);
         }
 
+        return $this->createMeta($article);
+    }
+
+    public function fetchMetaById(string $id): ?RespektMeta
+    {
+        if (!$this->transport instanceof RespektApiTransport) {
+            Debugger::log(self::class . ' depends on ' . RespektApiTransport::class . '.', ILogger::ERROR);
+            return null;
+        }
+
+        $data = $this->transport->getContentById($id);
+        if ($data === null) {
+            return null;
+        }
+
+        try {
+            $data = Json::decode($data, true);
+        } catch (JsonException $e) {
+            Debugger::log($e->getMessage(), ILogger::ERROR);
+            return null;
+        }
+
+        $article = $data['data']['getArticle'];
+        if ($article === null) {
+            return null;
+        }
+
+        return $this->createMeta($article);
+    }
+
+    private function createMeta(array $article): RespektMeta
+    {
         // get article title
         $title = $article['title'];
 
