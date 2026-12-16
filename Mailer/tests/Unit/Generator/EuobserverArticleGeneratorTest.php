@@ -19,12 +19,34 @@ class EuobserverArticleGeneratorTest extends TestCase
 {
     private const string CTA_SNIPPET = "{{ include('eo-button-red'";
 
-    private const string ARTICLE_HTML = <<<HTML
-        <!-- wp:paragraph --><p>BEFORE-LOCK</p><!-- /wp:paragraph -->
-        <!-- wp:eo/lock -->
-        <!-- /wp:eo/lock -->
-        <!-- wp:paragraph --><p>AFTER-LOCK</p><!-- /wp:paragraph -->
+    private const string NN_LOCK = <<<HTML
+        <!-- wp:nn/lock -->
+        <div id="p_lock__hard" class="wp-block-nn-lock p_lock p_lock__hard"></div>
+        <!-- /wp:nn/lock -->
         HTML;
+
+    private const string EO_LOCK = <<<HTML
+        <!-- wp:eo/lock -->
+        <div id="lock" class="wp-block-eo-lock"></div>
+        <!-- /wp:eo/lock -->
+        HTML;
+
+    private static function articleHtml(string $lock): string
+    {
+        return <<<HTML
+            <!-- wp:paragraph --><p>BEFORE-LOCK</p><!-- /wp:paragraph -->
+            {$lock}
+            <!-- wp:paragraph --><p>AFTER-LOCK</p><!-- /wp:paragraph -->
+            HTML;
+    }
+
+    public static function lockBlockProvider(): array
+    {
+        return [
+            'NnLock_ShouldCutLockedVariant' => [self::NN_LOCK],
+            'EoLock_ShouldCutLockedVariant' => [self::EO_LOCK],
+        ];
+    }
 
     private function process(
         bool $lockingEnabled,
@@ -57,14 +79,16 @@ class EuobserverArticleGeneratorTest extends TestCase
         ]);
     }
 
-    public function testLockedVariantCutAtLockBlock(): void
+    #[DataProvider('lockBlockProvider')]
+    public function testLockedVariantCutAtLockBlock(string $lock): void
     {
-        $output = $this->process(true, self::ARTICLE_HTML);
+        $output = $this->process(true, self::articleHtml($lock));
 
         self::assertStringContainsString('BEFORE-LOCK', $output['htmlContent']);
         self::assertStringContainsString('AFTER-LOCK', $output['htmlContent']);
         self::assertStringNotContainsString(self::CTA_SNIPPET, $output['htmlContent']);
         self::assertStringNotContainsString('wp:', $output['htmlContent']);
+        self::assertStringNotContainsString('wp-block-', $output['htmlContent']); // no leftover lock div
 
         self::assertStringContainsString('BEFORE-LOCK', $output['lockedHtmlContent']);
         self::assertStringNotContainsString('AFTER-LOCK', $output['lockedHtmlContent']);
@@ -77,9 +101,7 @@ class EuobserverArticleGeneratorTest extends TestCase
 
     public function testMissingLockBlockSendsFullContentToNonSubscribers(): void
     {
-        $withoutLock = str_replace(['<!-- wp:eo/lock -->', '<!-- /wp:eo/lock -->'], '', self::ARTICLE_HTML);
-
-        $output = $this->process(true, $withoutLock);
+        $output = $this->process(true, self::articleHtml(''));
 
         self::assertStringContainsString('AFTER-LOCK', $output['lockedHtmlContent']);
         self::assertStringNotContainsString(self::CTA_SNIPPET, $output['lockedHtmlContent']); // no lock snippet if there's no lock
@@ -87,7 +109,7 @@ class EuobserverArticleGeneratorTest extends TestCase
 
     public function testLockingDisabledEmitsNoLockedVariant(): void
     {
-        $output = $this->process(false, self::ARTICLE_HTML);
+        $output = $this->process(false, self::articleHtml(self::NN_LOCK));
 
         self::assertStringContainsString('AFTER-LOCK', $output['htmlContent']);
         self::assertArrayNotHasKey('lockedHtmlContent', $output);
