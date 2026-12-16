@@ -123,6 +123,10 @@ services:
         setup:
             - addSecondaryLocales(['hu'])
 
+#    attachmentAllowList:
+#        setup:
+#            - allowDirectory('/path/to/attachments')
+#            - allowDomain('attachments.example.com')
 #	allowedDomainManager:
 #		setup:
 #			- addDomain('dennikn.sk')

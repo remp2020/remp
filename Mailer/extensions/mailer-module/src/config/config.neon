@@ -130,6 +130,8 @@ services:
 
 	emailAllowList: Remp\MailerModule\Models\Mailer\EmailAllowList
 
+	attachmentAllowList: Remp\MailerModule\Models\Mailer\AttachmentAllowList
+
 	segmentAgreggator:
 		factory: Remp\MailerModule\Models\Segment\Aggregator
 		setup:

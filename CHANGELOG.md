@@ -21,6 +21,12 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
   - Emails, layouts and snippets that are already stored are not checked during the update. A template that uses anything outside the allow-list fails when it is rendered.
   - Filters, functions and tests of extensions registered with `addExtension()` are allowed automatically. Tags of the extension and dynamic names (e.g. `price_*`) are not.
   - Requires `twig/twig` 3.31.1 or newer.
+- **BREAKING**: Changed `POST /api/v1/mailers/send-email` to read an HTTP or HTTPS link in attachment `file` only from domains allowed in the configurable `attachmentAllowList` service. The host has to match an allowed domain exactly, subdomains are not allowed. No domain is allowed by default, redirects are not followed and a refused link returns `400`. remp/remp#1529
+  - If you send attachments as links, allow their domains with `allowDomain()` (see [README](Mailer/extensions/mailer-module/README.md#attachment-allow-list)), or send the attachment in `content`.
+  - Mailer checks the host name of the link, not the address it resolves to.
+  - Any other stream wrapper in `file` (for example `php://`, `ftp://` or `data:`) is no longer read. Send such an attachment in `content`.
+- **BREAKING**: Changed `POST /api/v1/mailers/send-email` to read a local file in attachment `file` only from directories allowed in the configurable `attachmentAllowList` service. No directory is allowed by default and a refused file returns `400`. remp/remp#1529
+  - If you send attachments as local file paths, allow their directories with `allowDirectory()` (see [README](Mailer/extensions/mailer-module/README.md#attachment-allow-list)), or send the attachment in `content`.
 - Added audio origin (`origin`) to page meta `audio` attribute stating if the audio is `native` or `ai_generated`. remp/respekt#524
 - Fixed PHP warnings when DataTables JSON endpoints are opened directly. remp/remp#1545
 - Added support for the shared `nn/link` block to the EUobserver article generator, which EUobserver uses in place of `eo/link`. remp/remp#1551

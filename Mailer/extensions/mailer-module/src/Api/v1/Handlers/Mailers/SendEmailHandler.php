@@ -6,6 +6,7 @@ namespace Remp\MailerModule\Api\v1\Handlers\Mailers;
 use Nette\Http\IResponse;
 use Remp\MailerModule\Api\JsonValidationTrait;
 use Remp\MailerModule\Hermes\RedisDriver;
+use Remp\MailerModule\Models\Mailer\AttachmentAllowList;
 use Remp\MailerModule\Repositories\LogsRepository;
 use Remp\MailerModule\Repositories\TemplatesRepository;
 use Remp\MailerModule\Repositories\UserSubscriptionsRepository;
@@ -28,17 +29,21 @@ class SendEmailHandler extends BaseHandler
 
     private $hermesEmitter;
 
+    private $attachmentAllowList;
+
     public function __construct(
         TemplatesRepository $templatesRepository,
         UserSubscriptionsRepository $userSubscriptionsRepository,
         LogsRepository $logsRepository,
-        Emitter $hermesEmitter
+        Emitter $hermesEmitter,
+        AttachmentAllowList $attachmentAllowList
     ) {
         parent::__construct();
         $this->templatesRepository = $templatesRepository;
         $this->userSubscriptionsRepository = $userSubscriptionsRepository;
         $this->logsRepository = $logsRepository;
         $this->hermesEmitter = $hermesEmitter;
+        $this->attachmentAllowList = $attachmentAllowList;
     }
 
     public function params(): array
@@ -69,14 +74,28 @@ class SendEmailHandler extends BaseHandler
                 return new JsonApiResponse(IResponse::S200_OK, ['status' => 'ok', 'message' => "Email was not sent, provided context was already sent before."]);
             }
         }
+        $withoutRedirects = stream_context_create(['http' => ['max_redirects' => 0]]);
         foreach ($payload['attachments'] ?? [] as $i => $attachment) {
-            if (!isset($attachment['content'])) {
-                $content = @file_get_contents($attachment['file']); // @ is escalated to exception
-                if ($content === false) {
-                    return new JsonApiResponse(IResponse::S400_BadRequest, ['status' => 'error', 'message' => "Attachment file [{$attachment['file']}] can't be read and content was not provided."]);
-                }
-                $payload['attachments'][$i]['content'] = base64_encode($content);
+            if (isset($attachment['content'])) {
+                continue;
             }
+            $file = $attachment['file'];
+            if ($this->attachmentAllowList->isUrl($file)) {
+                if (!$this->attachmentAllowList->isUrlAllowed($file)) {
+                    return new JsonApiResponse(IResponse::S400_BadRequest, ['status' => 'error', 'message' => "Attachment link [{$file}] is not on an allowed attachment domain and content was not provided. Allow the domain with [allowDomain] in the [attachmentAllowList] service or send the attachment in [content]."]);
+                }
+                $source = $file;
+            } else {
+                $source = $this->attachmentAllowList->resolveAllowedFile($file);
+                if ($source === null) {
+                    return new JsonApiResponse(IResponse::S400_BadRequest, ['status' => 'error', 'message' => "Attachment file [{$file}] is not in an allowed attachment directory and content was not provided. Allow the directory with [allowDirectory] in the [attachmentAllowList] service or send the attachment in [content]."]);
+                }
+            }
+            $content = @file_get_contents($source, context: $withoutRedirects);
+            if ($content === false) {
+                return new JsonApiResponse(IResponse::S400_BadRequest, ['status' => 'error', 'message' => "Attachment file [{$file}] can't be read and content was not provided."]);
+            }
+            $payload['attachments'][$i]['content'] = base64_encode($content);
         }
 
         if (isset($payload['schedule_at'])) {

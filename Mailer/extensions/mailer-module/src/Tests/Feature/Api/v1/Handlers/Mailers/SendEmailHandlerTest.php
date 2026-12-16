@@ -7,6 +7,7 @@ use Mockery;
 use Nette\Utils\Json;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Remp\MailerModule\Api\v1\Handlers\Mailers\SendEmailHandler;
+use Remp\MailerModule\Models\Mailer\AttachmentAllowList;
 use Remp\MailerModule\Repositories\LogsRepository;
 use Tests\Feature\Api\BaseApiHandlerTestCase;
 use Tomaj\Hermes\Dispatcher;
@@ -80,6 +81,70 @@ class SendEmailHandlerTest extends BaseApiHandlerTestCase
                     $self->writeMailLog('user@example.com', 'test_context');
                 },
             ],
+            'AttachmentWithContent_ShouldEmitSendEmail' => [
+                'params' => [
+                    'email' => 'admin@example.com',
+                    'mail_template_code' => 'test_template',
+                    'attachments' => [
+                        ['file' => 'invoice.pdf', 'content' => base64_encode('Invoice')],
+                    ],
+                ],
+                'emitted' => 1,
+                'httpCode' => 202,
+                'beforeTest' => function ($self) {
+                    $self->configureAttachmentAllowList(fn (AttachmentAllowList $attachmentAllowList) => $attachmentAllowList->allowDirectory(sys_get_temp_dir()));
+                },
+            ],
+            'AttachmentFileInAllowedDirectory_ShouldEmitSendEmail' => [
+                'params' => [
+                    'email' => 'admin@example.com',
+                    'mail_template_code' => 'test_template',
+                    'attachments' => [
+                        ['file' => __FILE__],
+                    ],
+                ],
+                'emitted' => 1,
+                'httpCode' => 202,
+                'beforeTest' => function ($self) {
+                    $self->configureAttachmentAllowList(fn (AttachmentAllowList $attachmentAllowList) => $attachmentAllowList->allowDirectory(__DIR__));
+                },
+            ],
+            'AttachmentFileOutsideAllowedDirectory_ShouldReturnBadRequest' => [
+                'params' => [
+                    'email' => 'admin@example.com',
+                    'mail_template_code' => 'test_template',
+                    'attachments' => [
+                        ['file' => __FILE__],
+                    ],
+                ],
+                'emitted' => 0,
+                'httpCode' => 400,
+                'beforeTest' => function ($self) {
+                    $self->configureAttachmentAllowList(fn (AttachmentAllowList $attachmentAllowList) => $attachmentAllowList->allowDirectory(sys_get_temp_dir()));
+                },
+            ],
+            'AttachmentFileWithEmptyAllowList_ShouldReturnBadRequest' => [
+                'params' => [
+                    'email' => 'admin@example.com',
+                    'mail_template_code' => 'test_template',
+                    'attachments' => [
+                        ['file' => __FILE__],
+                    ],
+                ],
+                'emitted' => 0,
+                'httpCode' => 400,
+            ],
+            'AttachmentFileInStreamWrapperWithEmptyAllowList_ShouldReturnBadRequest' => [
+                'params' => [
+                    'email' => 'admin@example.com',
+                    'mail_template_code' => 'test_template',
+                    'attachments' => [
+                        ['file' => 'php://filter/resource=' . __FILE__],
+                    ],
+                ],
+                'emitted' => 0,
+                'httpCode' => 400,
+            ],
         ];
     }
 
@@ -103,6 +168,39 @@ class SendEmailHandlerTest extends BaseApiHandlerTestCase
         $this->dispatcher->handle();
     }
 
+    public static function provideAttachmentLinks(): array
+    {
+        return [
+            'LinkOnDomainThatIsNotAllowed_ShouldReturnBadRequest' => [
+                'allowedDomain' => null,
+                'expectedMessage' => 'is not on an allowed attachment domain',
+            ],
+            'LinkOnAllowedDomain_ShouldBeRead' => [
+                'allowedDomain' => '127.0.0.1',
+                'expectedMessage' => "can't be read",
+            ],
+        ];
+    }
+
+    #[DataProvider('provideAttachmentLinks')]
+    public function testAttachmentLink(?string $allowedDomain, string $expectedMessage): void
+    {
+        if ($allowedDomain !== null) {
+            $this->configureAttachmentAllowList(fn (AttachmentAllowList $attachmentAllowList) => $attachmentAllowList->allowDomain($allowedDomain));
+        }
+
+        $response = $this->request([
+            'email' => 'admin@example.com',
+            'mail_template_code' => 'test_template',
+            'attachments' => [
+                ['file' => 'http://127.0.0.1:1/invoice.pdf'],
+            ],
+        ]);
+
+        $this->assertSame(400, $response->getCode());
+        $this->assertStringContainsString($expectedMessage, $response->getPayload()['message']);
+    }
+
     private function request(array $params): JsonApiResponse
     {
         $response = $this->handler->handle([
@@ -117,5 +215,15 @@ class SendEmailHandlerTest extends BaseApiHandlerTestCase
         /** @var LogsRepository $mailLogs */
         $mailLogs = $this->inject(LogsRepository::class);
         $mailLogs->add($email, 'test_subject', $this->template->id, null, null, null, null, $context);
+    }
+
+    private function configureAttachmentAllowList(callable $configure): void
+    {
+        $attachmentAllowList = new AttachmentAllowList();
+        $configure($attachmentAllowList);
+
+        $this->handler = $this->createInstance(SendEmailHandler::class, [
+            'attachmentAllowList' => $attachmentAllowList,
+        ]);
     }
 }

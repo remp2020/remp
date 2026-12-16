@@ -102,6 +102,24 @@ services:
             - allow("@@example2.com")
 ```
 
+### Attachment allow list
+
+`POST /api/v1/mailers/send-email` reads an attachment sent without `content` from the path or link in `file`. The `attachmentAllowList` service restricts where Mailer reads it from:
+
+```neon
+services:
+    attachmentAllowList:
+        setup:
+            - allowDirectory('/path/to/attachments')
+            - allowDomain('attachments.example.com')
+```
+
+- Local files: Mailer reads only files from the allowed directories and their subdirectories, and refuses any other file. No directory is allowed by default: Mailer then refuses every local file. An allowed directory has to exist. If it does not, Mailer throws an exception when it checks a file against it.
+- HTTP and HTTPS links: Mailer reads a link only if its host is exactly an allowed domain. Subdomains are not allowed: `attachments.example.com` does not allow `internal.attachments.example.com`. No domain is allowed by default: Mailer then refuses every link. Mailer does not follow redirects, so a link that redirects is refused. Mailer checks the host name of the link, not the address it resolves to.
+- Any other stream wrapper in `file` (for example `php://`, `ftp://` or `data:`) is refused.
+
+Attachments sent with `content` are not checked.
+
 ### Allowed domain manager
 
 Mailer adds RTM parameters to links found in outgoing emails. To control to which links RTM parameters are added you have
@@ -2957,7 +2975,7 @@ Endpoint for sending single email without creating a job. It should be primarily
   "attachments": [ // optional
     {
       "file": "/path/to/file", // used to determine name of attachment and possibly content of attachment
-      "content": "-- base64 encoded content of attachment --" // if content is not provided, Mailer attempts to open file based on provided path in "file" property
+      "content": "-- base64 encoded content of attachment --" // if content is not provided, Mailer reads the file from the path or HTTP(S) link in "file" property; local files can be restricted to allowed directories and links are read only from allowed domains (see "Attachment allow list")
     }
   ],
   "schedule_at": "2019-09-23T08:50:03+00:00", // optional: RFC3339-formatted date when email should be sent; if not provided, email is scheduled to be sent immediately
