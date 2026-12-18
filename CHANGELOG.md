@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 
 ## [Unreleased]
 
+### [Beam]
+
+- **BREAKING**: Changed `authors`, `sections` and `tags` in JSON of article and conversion data tables from a list of objects to a string with names separated by a comma.
+  - If you override views with these data tables, replace column names such as `sections[, ].name` with `sections`.
+  - Requires `yajra/laravel-datatables-oracle` 12.7.3 or newer, which rejects column names with `[` and `]`.
+
 ### [Campaign]
 
 - Fixed a security issue in validation of `showtime.php` parameters. remp/remp#1554

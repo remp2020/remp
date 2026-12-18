@@ -42,19 +42,19 @@
                     'priority' => 2,
                     'visible' => count($contentTypes) > 1,
                 ],
-                'article.authors[, ].name' => [
+                'article.authors' => [
                     'header' => 'authors',
                     'orderable' => false,
                     'filter' => $authors,
                     'priority' => 2,
                 ],
-                'article.sections[, ].name' => [
+                'article.sections' => [
                     'header' => 'sections',
                     'orderable' => false,
                     'filter' => $sections,
                     'priority' => 4,
                 ],
-                'article.tags[, ].name' => [
+                'article.tags' => [
                     'header' => 'tags',
                     'orderable' => false,
                     'filter' => $tags,

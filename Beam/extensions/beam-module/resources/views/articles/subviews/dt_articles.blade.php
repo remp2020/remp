@@ -75,19 +75,19 @@
                         'priority' => 2,
                         'visible' => count($contentTypes) > 1
                     ],
-                    'sections[, ].name' => [
+                    'sections' => [
                         'header' => 'sections',
                         'orderable' => false,
                         'filter' => $sections,
                         'priority' => 4,
                     ],
-                    'authors[, ].name' => [
+                    'authors' => [
                         'header' => 'authors',
                         'orderable' => false,
                         'filter' => $authors,
                         'priority' => 5,
                     ],
-                    'tags[, ].name' => [
+                    'tags' => [
                         'header' => 'tags',
                         'orderable' => false,
                         'filter' => $tags,

@@ -191,6 +191,15 @@ class ArticlesDataTable
                 }
                 return $amounts ?: [0];
             })
+            ->addColumn('sections', function (Article $article) {
+                return $article->sections->implode('name', ', ');
+            })
+            ->addColumn('authors', function (Article $article) {
+                return $article->authors->implode('name', ', ');
+            })
+            ->addColumn('tags', function (Article $article) {
+                return $article->tags->implode('name', ', ');
+            })
             ->filterColumn('title', function (Builder $query, $value) {
                 $query->where('articles.title', 'like', "%{$value}%");
             })
@@ -198,21 +207,21 @@ class ArticlesDataTable
                 $values = explode(',', $value);
                 $query->whereIn('articles.content_type', $values);
             })
-            ->filterColumn('sections[, ].name', function (Builder $query, $value) {
+            ->filterColumn('sections', function (Builder $query, $value) {
                 $values = explode(',', $value);
                 $filterQuery = \DB::table('article_section')
                     ->select(['article_section.article_id'])
                     ->whereIn('article_section.section_id', $values);
                 $query->whereIn('articles.id', $filterQuery);
             })
-            ->filterColumn('authors[, ].name', function (Builder $query, $value) {
+            ->filterColumn('authors', function (Builder $query, $value) {
                 $values = explode(',', $value);
                 $filterQuery = \DB::table('article_author')
                     ->select(['article_author.article_id'])
                     ->whereIn('article_author.author_id', $values);
                 $query->whereIn('articles.id', $filterQuery);
             })
-            ->filterColumn('tags[, ].name', function (Builder $query, $value) {
+            ->filterColumn('tags', function (Builder $query, $value) {
                 $values = explode(',', $value);
                 $filterQuery = \DB::table('article_tag')
                     ->select(['article_tag.article_id'])

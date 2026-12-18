@@ -109,6 +109,15 @@ class ConversionController extends Controller
                     'text' => $conversion->article->title,
                 ];
             })
+            ->addColumn('article.authors', function (Conversion $conversion) {
+                return $conversion->article->authors->implode('name', ', ');
+            })
+            ->addColumn('article.sections', function (Conversion $conversion) {
+                return $conversion->article->sections->implode('name', ', ');
+            })
+            ->addColumn('article.tags', function (Conversion $conversion) {
+                return $conversion->article->tags->implode('name', ', ');
+            })
             ->filterColumn('article.title', function (Builder $query, $value) {
                 $query->where('articles.title', 'like', '%' . $value . '%');
             })
@@ -116,7 +125,7 @@ class ConversionController extends Controller
                 $values = explode(',', $value);
                 $query->whereIn('articles.content_type', $values);
             })
-            ->filterColumn('article.authors[, ].name', function (Builder $query, $value) {
+            ->filterColumn('article.authors', function (Builder $query, $value) {
                 $values = explode(",", $value);
                 $filterQuery = \DB::table('articles')
                     ->select(['articles.id'])
@@ -124,7 +133,7 @@ class ConversionController extends Controller
                     ->whereIn('article_author.author_id', $values);
                 $query->whereIn('articles.id', $filterQuery);
             })
-            ->filterColumn('article.sections[, ].name', function (Builder $query, $value) {
+            ->filterColumn('article.sections', function (Builder $query, $value) {
                 $values = explode(",", $value);
                 $filterQuery = \DB::table('articles')
                     ->select(['articles.id'])
@@ -132,7 +141,7 @@ class ConversionController extends Controller
                     ->whereIn('article_section.section_id', $values);
                 $query->whereIn('articles.id', $filterQuery);
             })
-            ->filterColumn('article.tags[, ].name', function (Builder $query, $value) {
+            ->filterColumn('article.tags', function (Builder $query, $value) {
                 $values = explode(",", $value);
                 $filterQuery = \DB::table('articles')
                     ->select(['articles.id'])

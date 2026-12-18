@@ -105,13 +105,13 @@
                     'priority' => 3,
                     'render' => 'raw',
                 ],
-                'sections[, ].name' => [
+                'sections' => [
                     'header' => 'sections',
                     'orderable' => false,
                     'filter' => $sections,
                     'priority' => 4,
                 ],
-                'tags[, ].name' => [
+                'tags' => [
                     'header' => 'tags',
                     'orderable' => false,
                     'filter' => $tags,
