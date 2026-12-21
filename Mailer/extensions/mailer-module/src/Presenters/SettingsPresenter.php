@@ -17,13 +17,19 @@ final class SettingsPresenter extends BasePresenter
         parent::__construct();
     }
 
-    public function renderDefault(): void
+    public function startup(): void
     {
+        parent::startup();
+
+        // Nette handles submitted forms before render*(), so the permission has to be checked here for all actions.
         if (!$this->permissionManager->isAllowed($this->user, 'configuration', 'update')) {
             $this->flashMessage("You do not have permission to manage mailers.", 'warning');
             $this->redirect(':Mailer:Dashboard:default');
         }
+    }
 
+    public function renderDefault(): void
+    {
         $availableMailers =  $this->mailerFactory->getAvailableMailers();
 
         $requiredFields = [];
