@@ -30,7 +30,11 @@ final class DataTableRequest
         if (isset($query['order'][0])) {
             $orderColumn = $columns[$query['order'][0]['column'] ?? null]['name'] ?? null;
             $orderDir = $query['order'][0]['dir'] ?? null;
-            if (!is_string($orderColumn) || !in_array(strtolower((string) $orderDir), ['asc', 'desc'], true)) {
+            // The column is used in ORDER BY as raw SQL, so nothing but `column` or `table.column` can be allowed.
+            if (!is_string($orderColumn)
+                || !preg_match('/^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?$/iD', $orderColumn)
+                || !in_array(strtolower((string) $orderDir), ['asc', 'desc'], true)
+            ) {
                 throw new BadRequestException('Invalid DataTables order parameters.', IResponse::S400_BadRequest);
             }
         } elseif ($requireOrder) {

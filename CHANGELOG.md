@@ -41,6 +41,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 - Added support for the shared `nn/link` block to the EUobserver article generator, which EUobserver uses in place of `eo/link`. remp/remp#1551
 - Fixed `unsubscribe` and `settings` email parameters when `UNSUBSCRIBE_URL` or `SETTINGS_URL` contains a query string (e.g. `?successUrl=...`). remp/respekt#530
 - Fixed a security issue in the permission check of the Settings page. remp/remp#1558
+- Fixed a security issue in sorting of data tables. remp/remp#1557
 
 ### [Sso]
 
