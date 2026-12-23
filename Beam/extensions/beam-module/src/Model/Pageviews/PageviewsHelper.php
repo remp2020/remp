@@ -40,10 +40,10 @@ class PageviewsHelper
     private function loadIntervalData($articleId, Carbon $from, Carbon $to, int $interval)
     {
         $articleId = $articleId ?? true;
-        [$fromIsoString, $toIsoString] = $this->getRoundIsoDates($from, $to, $interval);
+        [$fromString, $toString] = $this->getRoundDates($from, $to, $interval);
 
         $sql = <<<SQL
-WITH RECURSIVE seq AS (SELECT ? AS interval_from, TIMESTAMPADD(MINUTE , ?, ?) AS interval_to
+WITH RECURSIVE seq AS (SELECT CAST(? AS DATETIME) AS interval_from, TIMESTAMPADD(MINUTE , ?, CAST(? AS DATETIME)) AS interval_to
                        UNION ALL
                        SELECT TIMESTAMPADD(MINUTE , ?, interval_from), TIMESTAMPADD(MINUTE , ?, interval_to)
                        FROM seq
@@ -59,12 +59,12 @@ FROM seq
 GROUP BY seq.interval_from, seq.interval_to
 SQL;
         return DB::select($sql, [
-            $fromIsoString,
+            $fromString,
             $interval,
-            $fromIsoString,
+            $fromString,
             $interval,
             $interval,
-            $toIsoString,
+            $toString,
             $articleId,
         ]);
     }
@@ -84,28 +84,43 @@ SQL;
             ->max(DB::raw('TIMESTAMPDIFF(MINUTE, time_from, time_to)'));
     }
 
-    private function getRoundIsoDates($from, $to, $interval)
+    /**
+     * Returns the rounded interval bounds as 'Y-m-d H:i:s' in UTC, the timezone of the DB connection.
+     *
+     * ISO 8601 strings with a UTC offset are accepted as datetime literals by MySQL 8, but not by MariaDB,
+     * which rejects them in strict mode ("Truncated incorrect datetime value").
+     */
+    private function getRoundDates($from, $to, $interval)
+    {
+        [$from, $to] = $this->getRoundCarbonDates($from, $to, $interval);
+        return [
+            $from->copy()->utc()->toDateTimeString(),
+            $to->copy()->utc()->toDateTimeString(),
+        ];
+    }
+
+    private function getRoundCarbonDates($from, $to, $interval)
     {
         switch ($interval) {
             case 1440:
                 return [
-                    $from->floorDay()->toIso8601String(),
-                    $to->ceilDay()->toIso8601String(),
+                    $from->floorDay(),
+                    $to->ceilDay(),
                 ];
             case 60:
                 return [
-                    $from->floorHour()->toIso8601String(),
-                    $to->ceilHour()->toIso8601String(),
+                    $from->floorHour(),
+                    $to->ceilHour(),
                 ];
             case 20:
                 return [
-                    $from->floorMinutes(20)->toIso8601String(),
-                    $to->ceilMinutes(20)->toIso8601String(),
+                    $from->floorMinutes(20),
+                    $to->ceilMinutes(20),
                 ];
             default:
                 return [
-                    $from->floorDay()->toIso8601String(),
-                    $to->ceilDay()->toIso8601String(),
+                    $from->floorDay(),
+                    $to->ceilDay(),
                 ];
         }
     }
