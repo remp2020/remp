@@ -359,6 +359,11 @@ class NewsfilterTemplateFormFactory
                 'code' => 'poradna_byvanie_zahrada_' . date('dmY'),
                 'mail_type_code' => 'poradna-byvanie-zahrada',
             ],
+            'newsfilter-o-ai' => [
+                'name' => 'Newsfilter o AI ' . date('Y. n. j.'),
+                'code' => 'newsfilter_o_ai_' . date('dmY'),
+                'mail_type_code' => 'newsfilter-ai',
+            ],
             default => throw new \Exception("No default values found for source template code='{$sourceTemplate->code}'"),
         };
 
