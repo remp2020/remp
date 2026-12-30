@@ -2264,42 +2264,38 @@
         },
         {
             "name": "nette/database",
-            "version": "v3.3.0",
+            "version": "v3.2.11",
             "source": {
                 "type": "git",
                 "url": "https://github.com/nette/database.git",
-                "reference": "cf13f07c2ebc0f025d14430115c9b64f1fc302f1"
+                "reference": "4bbb0b638c8ca211df1a295af551b445913ef9fb"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/nette/database/zipball/cf13f07c2ebc0f025d14430115c9b64f1fc302f1",
-                "reference": "cf13f07c2ebc0f025d14430115c9b64f1fc302f1",
+                "url": "https://api.github.com/repos/nette/database/zipball/4bbb0b638c8ca211df1a295af551b445913ef9fb",
+                "reference": "4bbb0b638c8ca211df1a295af551b445913ef9fb",
                 "shasum": ""
             },
             "require": {
                 "ext-pdo": "*",
-                "nette/caching": "^3.4 || ^4.0",
-                "nette/utils": "^4.1",
-                "php": "8.4 - 8.6"
-            },
-            "conflict": {
-                "tracy/tracy": "<2.12"
+                "nette/caching": "^3.2 || ^4.0",
+                "nette/utils": "^4.0",
+                "php": "8.1 - 8.6"
             },
             "require-dev": {
                 "jetbrains/phpstorm-attributes": "^1.2",
-                "mockery/mockery": "^1.6.10@stable",
+                "mockery/mockery": "^1.6@stable",
                 "nette/di": "^3.1",
-                "nette/neon": "^3.4.4 || ^4.0",
                 "nette/phpstan-rules": "^1.0.5",
                 "nette/tester": "^2.6",
                 "phpstan/extension-installer": "^1.4@stable",
                 "phpstan/phpstan": "^2.3@stable",
-                "tracy/tracy": "^2.12"
+                "tracy/tracy": "^2.9"
             },
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "3.3-dev"
+                    "dev-master": "3.2-dev"
                 }
             },
             "autoload": {
@@ -2340,10 +2336,10 @@
             ],
             "support": {
                 "issues": "https://github.com/nette/database/issues",
-                "source": "https://github.com/nette/database/tree/v3.3.0"
+                "source": "https://github.com/nette/database/tree/v3.2.11"
             },
-            "time": "2026-12-29T11:17:07+00:00",
-            "published-time": "2026-12-29T11:37:23+00:00"
+            "time": "2026-12-29T11:16:46+00:00",
+            "published-time": "2026-12-29T11:37:11+00:00"
         },
         {
             "name": "nette/di",
@@ -4384,7 +4380,7 @@
             "dist": {
                 "type": "path",
                 "url": "extensions/mailer-module",
-                "reference": "67bed8d37093a64662a46dcf5c7b3eebb2f36845"
+                "reference": "0058a4af939251aefa2dad1f889e4bc1119b1c43"
             },
             "require": {
                 "contributte/webpack": "^2.2",
@@ -4402,7 +4398,7 @@
                 "nette/application": "^3.2",
                 "nette/bootstrap": "^3.0",
                 "nette/caching": "^3.0",
-                "nette/database": "^3.0",
+                "nette/database": "^3.0 <3.3",
                 "nette/di": "^3.0",
                 "nette/forms": "^3.0",
                 "nette/http": "^3.0",
