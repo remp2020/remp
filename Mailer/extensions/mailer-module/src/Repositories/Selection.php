@@ -48,12 +48,34 @@ class Selection extends NetteSelection
 
     public function insert(iterable $data): ActiveRow
     {
-        return parent::insert($data);
+        $row = parent::insert($data);
+
+        // nette/database 3.2 creates the row through createRow(), 3.3 does so only for non-integer primary keys
+        if ($row instanceof ActiveRow) {
+            return $row;
+        }
+
+        // nette/database 3.3 creates the row through Explorer and bypasses createRow(). Create our own ActiveRow holding
+        // only the primary key; the other columns are fetched on first access.
+        $primary = $row->getPrimary();
+        $selection = $this->createSelectionInstance()
+            ->select('*')
+            ->wherePrimary($primary);
+
+        $insertedRow = new ActiveRow(is_array($primary) ? $primary : [$this->primary => $primary], $selection);
+        $insertedRow->deferFetch();
+        return $insertedRow;
     }
 
-    // not sure if we need this
+    /**
+     * Inserts multiple rows in a single query and returns number of inserted rows. Every row has to contain the same columns.
+     */
     public function insertMulti(iterable $data): int
     {
-        return parent::insert($data);
+        // nette/database 3.2 doesn't have insertMany()
+        if (!method_exists(parent::class, 'insertMany')) {
+            return parent::insert($data);
+        }
+        return parent::insertMany($data);
     }
 }

@@ -36,6 +36,9 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
   - Any other stream wrapper in `file` (for example `php://`, `ftp://` or `data:`) is no longer read. Send such an attachment in `content`.
 - **BREAKING**: Changed `POST /api/v1/mailers/send-email` to read a local file in attachment `file` only from directories allowed in the configurable `attachmentAllowList` service. No directory is allowed by default and a refused file returns `400`. remp/remp#1529
   - If you send attachments as local file paths, allow their directories with `allowDirectory()` (see [README](Mailer/extensions/mailer-module/README.md#attachment-allow-list)), or send the attachment in `content`.
+- **IMPORTANT**: Added support for `nette/database` 3.3 (requires PHP 8.4). Version 3.2 is still supported from 3.2.11. remp/remp#1559
+  - With 3.3, the row returned from `insert()` loads its columns on first access.
+  - If you have custom code using the database, review the [upgrade notes](https://github.com/nette/database/blob/v3.3.0/docs/upgrading.md).
 - Added audio origin (`origin`) to page meta `audio` attribute stating if the audio is `native` or `ai_generated`. remp/respekt#524
 - Fixed PHP warnings when DataTables JSON endpoints are opened directly. remp/remp#1545
 - Added support for the shared `nn/link` block to the EUobserver article generator, which EUobserver uses in place of `eo/link`. remp/remp#1551
