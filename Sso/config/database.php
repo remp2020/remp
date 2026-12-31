@@ -165,7 +165,10 @@ return [
         'client' => env('REDIS_CLIENT', 'predis'),
 
         'options' => [
-            'cluster' => env('REDIS_CLUSTER', 'predis'),
+            // Predis 2+ prefers the `cluster` option over the `replication` option
+            // set by configure_redis(), which would turn the list of sentinels into
+            // a client-side cluster. Only set it if Sentinel is not used.
+            ...(env('REDIS_SENTINEL_SERVICE') ? [] : ['cluster' => env('REDIS_CLUSTER', 'predis')]),
             'prefix' => env('REDIS_PREFIX', ''),
         ],
 
