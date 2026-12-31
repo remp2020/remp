@@ -7,8 +7,6 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use League\Uri\Components\Query;
-use League\Uri\Http;
-use League\Uri\QueryString;
 use League\Uri\Uri;
 use Remp\LaravelSso\Contracts\Jwt\Guard;
 use Remp\LaravelSso\Contracts\Jwt\User;
@@ -93,7 +91,7 @@ class VerifyJwtToken
 
         // now get rid of token param once handled
 
-        $url = Uri::new($request->url());
+        $url = Uri::new($request->fullUrl());
         $query = Query::new($url->getQuery());
 
         return redirect($url->withQuery(

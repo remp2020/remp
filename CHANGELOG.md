@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 - **BREAKING**: Changed `authors`, `sections` and `tags` in JSON of article and conversion data tables from a list of objects to a string with names separated by a comma.
   - If you override views with these data tables, replace column names such as `sections[, ].name` with `sections`.
   - Requires `yajra/laravel-datatables-oracle` 12.7.3 or newer, which rejects column names with `[` and `]`.
+- Fixed lost query parameters of the requested URL after login through SSO. remp/wordpress#103
 
 ### [Campaign]
 
@@ -20,6 +21,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 - Fixed a security issue in validation of `showtime.php` parameters. remp/remp#1554
 - Fixed a security issue in rendering of banners by `showtime.php`. remp/remp#1555
 - Fixed a security issue in requests to the REMP Segments API. remp/remp#1556
+- Fixed lost query parameters of the requested URL after login through SSO. remp/wordpress#103
 
 ### [Mailer]
 
@@ -60,6 +62,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
   - Before upgrading, set `SSO_ALLOWED_REDIRECT_ORIGINS` to the addresses of your REMP applications exactly as browsers see them (scheme, host and port), or make sure `REMP_*_ADDR` match them. Otherwise login to the unlisted application fails.
 - Logout from SSO administration (`/auth/logout-web`) always continues to the SSO dashboard, where the JWT is invalidated, instead of going back to the `Referer`.
 - Google login verifies the OAuth `state` parameter and redirects to `errorUrl` if the verification fails or Google rejects the authorization code, or to the SSO error page if the login session expired. The session ID is regenerated after login and the session is invalidated on logout (`/auth/logout`).
+- Fixed lost query parameters of the requested URL after login to SSO administration. remp/wordpress#103
 
 ## Archive
 
