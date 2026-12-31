@@ -26,9 +26,16 @@ return new class extends Migration
                 $blueprint->unique('uuid');
             });
         }
-        Schema::table('articles', function (Blueprint $blueprint) {
-            $blueprint->foreign('property_uuid')->references('uuid')->on('properties');
-        });
+        // Fresh installations get the unique index (2017_09_07_124520_uuid_indices) and the
+        // foreign key (2018_02_12_112807_articles_table) and never had the regular index,
+        // so the foreign key was not dropped above and still exists.
+        $hasForeignKey = collect(Schema::getForeignKeys('articles'))
+            ->contains(fn (array $foreignKey) => $foreignKey['name'] === 'articles_property_uuid_foreign');
+        if (!$hasForeignKey) {
+            Schema::table('articles', function (Blueprint $blueprint) {
+                $blueprint->foreign('property_uuid')->references('uuid')->on('properties');
+            });
+        }
 
         // accounts
 
